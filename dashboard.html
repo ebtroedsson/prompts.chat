@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>prompts.chat — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --primary-dim: #e0e7ff;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 6px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .logo-name { font-weight: 700; font-size: 15px; }
+    .logo-sub  { font-size: 11px; color: var(--muted); }
+
+    nav { padding: 16px 12px; flex: 1; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      padding: 0 8px;
+      margin: 16px 0 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      text-decoration: none;
+    }
+
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--primary-dim); color: var(--primary); font-weight: 600; }
+
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--primary);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    /* ── Main ── */
+    .main { flex: 1; overflow: auto; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-title { font-size: 18px; font-weight: 700; }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: opacity .15s;
+    }
+
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ── Content ── */
+    .content { padding: 32px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .section-title { font-size: 15px; font-weight: 600; }
+
+    /* ── Stat cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+
+    .stat-value { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 10px; }
+
+    .stat-trend {
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--muted);
+    }
+
+    .trend-up   { color: var(--green); }
+    .trend-down { color: var(--red); }
+
+    /* ── Two-col grid ── */
+    .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 28px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title { font-size: 14px; font-weight: 600; }
+    .card-body  { padding: 20px; }
+
+    /* ── Chart bars (pure CSS) ── */
+    .chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 140px;
+    }
+
+    .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+    .bar {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+      opacity: .85;
+      transition: opacity .15s;
+    }
+
+    .bar:hover { opacity: 1; }
+    .bar.secondary { background: var(--primary-light); opacity: .5; }
+
+    .bar-label { font-size: 10px; color: var(--muted); }
+
+    /* ── Leaderboard ── */
+    .leaderboard { list-style: none; }
+
+    .lb-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lb-item:last-child { border-bottom: none; }
+
+    .lb-rank {
+      width: 20px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .lb-rank.gold   { color: #f59e0b; }
+    .lb-rank.silver { color: #94a3b8; }
+    .lb-rank.bronze { color: #d97706; }
+
+    .lb-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary-dim);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .lb-name { font-size: 13px; font-weight: 500; flex: 1; }
+    .lb-count { font-size: 12px; color: var(--muted); }
+
+    /* ── Prompts table ── */
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+    thead th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+
+    tbody td { padding: 12px 16px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .tag-purple { background: #ede9fe; color: #7c3aed; }
+    .tag-blue   { background: #dbeafe; color: #2563eb; }
+    .tag-green  { background: #dcfce7; color: #16a34a; }
+    .tag-gray   { background: var(--border); color: var(--muted); }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .dot-green  { background: var(--green); }
+    .dot-amber  { background: var(--amber); }
+    .dot-red    { background: var(--red); }
+
+    /* ── Features grid ── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .feature-icon.indigo  { background: #e0e7ff; }
+    .feature-icon.sky     { background: #e0f2fe; }
+    .feature-icon.violet  { background: #ede9fe; }
+    .feature-icon.emerald { background: #d1fae5; }
+    .feature-icon.rose    { background: #ffe4e6; }
+    .feature-icon.amber   { background: #fef3c7; }
+
+    .feature-name  { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .feature-desc  { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .feature-state {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 99px;
+    }
+    .state-on  { background: #dcfce7; color: #16a34a; }
+    .state-off { background: var(--border); color: var(--muted); }
+
+    /* ── Responsive ── */
+    @media (max-width: 1100px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col    { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .sidebar  { display: none; }
+      .content  { padding: 20px 16px; }
+      .stats-grid    { grid-template-columns: 1fr 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <div>
+        <div class="logo-name">prompts.chat</div>
+        <div class="logo-sub">Admin Dashboard</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-label">Overview</div>
+      <a class="nav-item active" href="#">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">📝</span> Prompts
+        <span class="nav-badge">2.4k</span>
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">👥</span> Users
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">🏷️</span> Categories
+      </a>
+
+      <div class="nav-label">Content</div>
+      <a class="nav-item" href="#">
+        <span class="icon">🔄</span> Change Requests
+        <span class="nav-badge">12</span>
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">💬</span> Comments
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">🔍</span> AI Search
+      </a>
+
+      <div class="nav-label">Settings</div>
+      <a class="nav-item" href="#">
+        <span class="icon">⚙️</span> Configuration
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">🌐</span> Internationalization
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">🔌</span> MCP API
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <button class="btn btn-outline">📥 Export</button>
+        <button class="btn btn-primary">+ New Prompt</button>
+        <div class="avatar">E</div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Stat cards -->
+      <div class="section-header">
+        <span class="section-title">Overview · Jun 2026</span>
+        <button class="btn btn-outline" style="font-size:12px;">Last 30 days ▾</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Prompts</div>
+          <div class="stat-value">2,418</div>
+          <div class="stat-trend"><span class="trend-up">↑ 8.3%</span> vs last month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Users</div>
+          <div class="stat-value">14,702</div>
+          <div class="stat-trend"><span class="trend-up">↑ 12.1%</span> vs last month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Collections</div>
+          <div class="stat-value">8,956</div>
+          <div class="stat-trend"><span class="trend-up">↑ 5.4%</span> vs last month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Change Requests</div>
+          <div class="stat-value">12</div>
+          <div class="stat-trend"><span class="trend-down">↓ 3</span> since yesterday</div>
+        </div>
+      </div>
+
+      <!-- Chart + Leaderboard -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Prompt Submissions</span>
+            <span style="font-size:12px;color:var(--muted);">Daily · Jun 2026</span>
+          </div>
+          <div class="card-body">
+            <div class="chart">
+              <!-- Heights proportional to fictional daily counts -->
+              <div class="bar-group"><div class="bar" style="height:52px"></div><span class="bar-label">1</span></div>
+              <div class="bar-group"><div class="bar" style="height:65px"></div><span class="bar-label">2</span></div>
+              <div class="bar-group"><div class="bar" style="height:48px"></div><span class="bar-label">3</span></div>
+              <div class="bar-group"><div class="bar" style="height:82px"></div><span class="bar-label">4</span></div>
+              <div class="bar-group"><div class="bar" style="height:71px"></div><span class="bar-label">5</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:40px"></div><span class="bar-label">6</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:35px"></div><span class="bar-label">7</span></div>
+              <div class="bar-group"><div class="bar" style="height:88px"></div><span class="bar-label">8</span></div>
+              <div class="bar-group"><div class="bar" style="height:74px"></div><span class="bar-label">9</span></div>
+              <div class="bar-group"><div class="bar" style="height:95px"></div><span class="bar-label">10</span></div>
+              <div class="bar-group"><div class="bar" style="height:110px"></div><span class="bar-label">11</span></div>
+              <div class="bar-group"><div class="bar" style="height:100px"></div><span class="bar-label">12</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:42px"></div><span class="bar-label">13</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:38px"></div><span class="bar-label">14</span></div>
+              <div class="bar-group"><div class="bar" style="height:85px"></div><span class="bar-label">15</span></div>
+              <div class="bar-group"><div class="bar" style="height:91px"></div><span class="bar-label">16</span></div>
+              <div class="bar-group"><div class="bar" style="height:78px"></div><span class="bar-label">17</span></div>
+              <div class="bar-group"><div class="bar" style="height:120px"></div><span class="bar-label">18</span></div>
+              <div class="bar-group"><div class="bar" style="height:105px"></div><span class="bar-label">19</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:44px"></div><span class="bar-label">20</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:37px"></div><span class="bar-label">21</span></div>
+              <div class="bar-group"><div class="bar" style="height:97px"></div><span class="bar-label">22</span></div>
+              <div class="bar-group"><div class="bar" style="height:130px"></div><span class="bar-label">23</span></div>
+              <div class="bar-group"><div class="bar" style="height:118px"></div><span class="bar-label">24</span></div>
+              <div class="bar-group"><div class="bar" style="height:108px"></div><span class="bar-label">25</span></div>
+              <div class="bar-group"><div class="bar" style="height:135px"></div><span class="bar-label">26</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:55px"></div><span class="bar-label">27</span></div>
+              <div class="bar-group"><div class="bar secondary" style="height:48px"></div><span class="bar-label">28</span></div>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:16px;font-size:12px;color:var(--muted);">
+              <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--primary);display:inline-block;"></span> Weekday</span>
+              <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--primary-light);opacity:.5;display:inline-block;"></span> Weekend</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Top Contributors</span>
+          </div>
+          <div class="card-body" style="padding:12px 20px;">
+            <ul class="leaderboard">
+              <li class="lb-item">
+                <span class="lb-rank gold">1</span>
+                <div class="lb-avatar">FD</div>
+                <span class="lb-name">fatihd</span>
+                <span class="lb-count">312 prompts</span>
+              </li>
+              <li class="lb-item">
+                <span class="lb-rank silver">2</span>
+                <div class="lb-avatar">AS</div>
+                <span class="lb-name">alicevs</span>
+                <span class="lb-count">278 prompts</span>
+              </li>
+              <li class="lb-item">
+                <span class="lb-rank bronze">3</span>
+                <div class="lb-avatar">MK</div>
+                <span class="lb-name">mkurt</span>
+                <span class="lb-count">241 prompts</span>
+              </li>
+              <li class="lb-item">
+                <span class="lb-rank">4</span>
+                <div class="lb-avatar">PL</div>
+                <span class="lb-name">plima</span>
+                <span class="lb-count">195 prompts</span>
+              </li>
+              <li class="lb-item">
+                <span class="lb-rank">5</span>
+                <div class="lb-avatar">YZ</div>
+                <span class="lb-name">yzhang</span>
+                <span class="lb-count">172 prompts</span>
+              </li>
+              <li class="lb-item">
+                <span class="lb-rank">6</span>
+                <div class="lb-avatar">EB</div>
+                <span class="lb-name">ebt</span>
+                <span class="lb-count">164 prompts</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Prompts table -->
+      <div class="card" style="margin-bottom:28px;">
+        <div class="card-head">
+          <span class="card-title">Recent Prompts</span>
+          <a href="#" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:500;">View all →</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Author</th>
+                <th>Collections</th>
+                <th>Status</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Senior React Engineer</strong></td>
+                <td><span class="tag tag-purple">Engineering</span></td>
+                <td>fatihd</td>
+                <td>482</td>
+                <td><span class="badge-status"><span class="dot dot-green"></span> Public</span></td>
+                <td style="color:var(--muted);">Jun 27</td>
+              </tr>
+              <tr>
+                <td><strong>Marketing Copy Generator</strong></td>
+                <td><span class="tag tag-blue">Marketing</span></td>
+                <td>alicevs</td>
+                <td>371</td>
+                <td><span class="badge-status"><span class="dot dot-green"></span> Public</span></td>
+                <td style="color:var(--muted);">Jun 26</td>
+              </tr>
+              <tr>
+                <td><strong>SQL Query Optimizer</strong></td>
+                <td><span class="tag tag-purple">Engineering</span></td>
+                <td>mkurt</td>
+                <td>294</td>
+                <td><span class="badge-status"><span class="dot dot-amber"></span> Review</span></td>
+                <td style="color:var(--muted);">Jun 25</td>
+              </tr>
+              <tr>
+                <td><strong>Essay Writing Assistant</strong></td>
+                <td><span class="tag tag-green">Education</span></td>
+                <td>plima</td>
+                <td>218</td>
+                <td><span class="badge-status"><span class="dot dot-green"></span> Public</span></td>
+                <td style="color:var(--muted);">Jun 24</td>
+              </tr>
+              <tr>
+                <td><strong>Product Requirements Doc</strong></td>
+                <td><span class="tag tag-gray">Management</span></td>
+                <td>ebt</td>
+                <td>176</td>
+                <td><span class="badge-status"><span class="dot dot-red"></span> Private</span></td>
+                <td style="color:var(--muted);">Jun 23</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Active Features -->
+      <div class="section-header">
+        <span class="section-title">Feature Flags</span>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon indigo">🔒</div>
+          <div>
+            <div class="feature-name">Private Prompts</div>
+            <div class="feature-desc">Users can create prompts visible only to themselves.</div>
+          </div>
+          <span class="feature-state state-on">ON</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon sky">🔄</div>
+          <div>
+            <div class="feature-name">Change Requests</div>
+            <div class="feature-desc">Version control and collaborative editing for prompts.</div>
+          </div>
+          <span class="feature-state state-on">ON</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon violet">🏷️</div>
+          <div>
+            <div class="feature-name">Categories & Tags</div>
+            <div class="feature-desc">Hierarchical classification for better discoverability.</div>
+          </div>
+          <span class="feature-state state-on">ON</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon emerald">🤖</div>
+          <div>
+            <div class="feature-name">AI Search</div>
+            <div class="feature-desc">Semantic search powered by OpenAI embeddings.</div>
+          </div>
+          <span class="feature-state state-on">ON</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon amber">✨</div>
+          <div>
+            <div class="feature-name">AI Generation</div>
+            <div class="feature-desc">AI-assisted prompt creation and suggestions.</div>
+          </div>
+          <span class="feature-state state-on">ON</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon rose">🔌</div>
+          <div>
+            <div class="feature-name">MCP API</div>
+            <div class="feature-desc">Model Context Protocol for external integrations.</div>
+          </div>
+          <span class="feature-state state-on">ON</span>
+        </div>
+      </div>
+
+      <!-- Auth providers -->
+      <div class="section-header">
+        <span class="section-title">Auth Providers</span>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px;">
+        <div class="feature-card" style="width:auto;gap:8px;padding:12px 16px;">
+          <span style="font-size:18px;">🐙</span>
+          <span style="font-size:13px;font-weight:500;">GitHub</span>
+          <span class="feature-state state-on" style="margin-left:4px;">ON</span>
+        </div>
+        <div class="feature-card" style="width:auto;gap:8px;padding:12px 16px;">
+          <span style="font-size:18px;">🟦</span>
+          <span style="font-size:13px;font-weight:500;">Google</span>
+          <span class="feature-state state-on" style="margin-left:4px;">ON</span>
+        </div>
+        <div class="feature-card" style="width:auto;gap:8px;padding:12px 16px;">
+          <span style="font-size:18px;">🍎</span>
+          <span style="font-size:13px;font-weight:500;">Apple</span>
+          <span class="feature-state state-on" style="margin-left:4px;">ON</span>
+        </div>
+        <div class="feature-card" style="width:auto;gap:8px;padding:12px 16px;">
+          <span style="font-size:18px;">🔑</span>
+          <span style="font-size:13px;font-weight:500;">Credentials</span>
+          <span class="feature-state state-off" style="margin-left:4px;">OFF</span>
+        </div>
+      </div>
+
+      <div style="font-size:12px;color:var(--muted);text-align:center;padding-bottom:8px;">
+        prompts.chat Admin Dashboard · Jun 28, 2026
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+</body>
+</html>
